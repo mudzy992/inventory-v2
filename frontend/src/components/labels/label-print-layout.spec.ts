@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   buildLabelPages,
   computeLabelLayout,
+  getLabelContentInsets,
   DEFAULT_LABEL_SETTINGS,
   LABEL_PRESETS,
   sanitizeLabelSettings,
@@ -24,14 +25,6 @@ describe('label-print-layout presets', () => {
     }
   });
 
-  it('L7160 yields 21 labels of ~63.5 x 38.1 mm', () => {
-    const preset = LABEL_PRESETS.find((row) => row.id === 'avery-l7160')!;
-    const layout = computeLabelLayout(withGeometry(preset.geometry));
-    expect(layout.labelsPerPage).toBe(21);
-    expect(layout.labelWidthMm).toBeCloseTo(63.53, 1);
-    expect(layout.labelHeightMm).toBeCloseTo(38.11, 1);
-  });
-
   it('Fornax F-20 yields 56 labels of 52.5 x 21.2 mm', () => {
     const preset = LABEL_PRESETS.find((row) => row.id === 'fornax-f-20')!;
     const layout = computeLabelLayout(withGeometry(preset.geometry));
@@ -42,7 +35,7 @@ describe('label-print-layout presets', () => {
 
   it('Fornax catalog: every F preset matches its declared label count', () => {
     const fornax = LABEL_PRESETS.filter((preset) => preset.group === 'fornax');
-    expect(fornax.length).toBeGreaterThanOrEqual(19);
+    expect(fornax.map((p) => p.id)).toEqual(['fornax-f-01', 'fornax-f-10', 'fornax-f-20', 'fornax-f-21', 'fornax-f-30', 'fornax-f-40', 'fornax-f-41', 'fornax-f-42', 'fornax-f-43', 'fornax-f-44']);
     for (const preset of fornax) {
       const expected = Number(/^(\d+)/.exec(preset.detail)?.[1]);
       const layout = computeLabelLayout(withGeometry({ ...preset.geometry, presetId: preset.id }));
@@ -51,28 +44,43 @@ describe('label-print-layout presets', () => {
     }
   });
 
-  it('L7651 yields 65 mini labels', () => {
-    const preset = LABEL_PRESETS.find((row) => row.id === 'avery-l7651')!;
-    const layout = computeLabelLayout(withGeometry(preset.geometry));
-    expect(layout.labelsPerPage).toBe(65);
-    expect(layout.labelWidthMm).toBeCloseTo(38.12, 1);
-    expect(layout.labelHeightMm).toBeCloseTo(21.22, 1);
-  });
-
   it('landscape swaps page dimensions', () => {
     const layout = computeLabelLayout(withGeometry({ orientation: 'landscape', columns: 4, rows: 3 }));
     expect(layout.pageWidthMm).toBe(297);
     expect(layout.pageHeightMm).toBe(210);
   });
 
-  it('flags tiny labels as an error and sub-3mm margins as a warning', () => {
-    const layout = computeLabelLayout(withGeometry({ columns: 12, rows: 30, marginLeftMm: 40, marginRightMm: 40 }));
-    expect(layout.errors.length).toBeGreaterThan(0);
-    const borderless = computeLabelLayout(withGeometry({ marginTopMm: 0, presetId: 'custom' }));
-    expect(borderless.warnings.some((row) => row.includes('3 mm'))).toBe(true);
-    // Factory die-cut presets are edge-to-edge by design — no borderless noise.
-    const presetEdge = computeLabelLayout(withGeometry({ marginTopMm: 0, presetId: 'fornax-f-21' }));
-    expect(presetEdge.warnings.some((row) => row.includes('3 mm'))).toBe(false);
+  it('defaults to F-20 and keeps all four edges inside configured printer limits', () => {
+    expect(DEFAULT_LABEL_SETTINGS.presetId).toBe('fornax-f-20');
+    const layout = computeLabelLayout(DEFAULT_LABEL_SETTINGS);
+    const first = getLabelContentInsets(DEFAULT_LABEL_SETTINGS, layout, 0);
+    const last = getLabelContentInsets(DEFAULT_LABEL_SETTINGS, layout, 55);
+    expect(first.left).toBe(4);
+    expect(first.top + DEFAULT_LABEL_SETTINGS.marginTopMm).toBeCloseTo(4, 5);
+    expect(last.right).toBeCloseTo(4, 5);
+    expect(last.bottom + DEFAULT_LABEL_SETTINGS.marginBottomMm).toBeCloseTo(4, 5);
+    expect(layout.labelHeightMm * 14 + 0.2).toBeCloseTo(297, 8);
+  });
+
+  it('adjusts printer inset for shifts without changing die dimensions or pitch', () => {
+    const settings = withGeometry({ offsetXMm: -2, offsetYMm: 2 });
+    const layout = computeLabelLayout(settings);
+    const first = getLabelContentInsets(settings, layout, 0);
+    const last = getLabelContentInsets(settings, layout, 55);
+    expect(first.left).toBe(6);
+    expect(last.bottom).toBeCloseTo(5.9, 5);
+    expect(layout.labelWidthMm).toBe(52.5);
+    expect(layout.labelHeightMm).toBeCloseTo(21.2, 1);
+  });
+
+  it('blocks QR above text when content would leave no usable QR space', () => {
+    expect(computeLabelLayout(withGeometry({ qrPosition: 'top' })).errors.length).toBeGreaterThan(0);
+    expect(computeLabelLayout(withGeometry({ qrPosition: 'top', showEquipmentName: false, showCategory: false, showSerial: false })).errors).toEqual([]);
+  });
+
+  it('blocks impossible safety settings and warns when the printer limit is near the edge', () => {
+    expect(computeLabelLayout(withGeometry({ safeTopMm: 20, safeBottomMm: 20 })).errors.length).toBeGreaterThan(0);
+    expect(computeLabelLayout(withGeometry({ safeLeftMm: 0 })).warnings.some((w) => w.includes('3 mm'))).toBe(true);
   });
 });
 
@@ -114,6 +122,11 @@ describe('sanitizeLabelSettings', () => {
     expect(legacyOff.showEquipmentName).toBe(false);
     const legacyOn = sanitizeLabelSettings({ showLotName: true } as never);
     expect(legacyOn.showEquipmentName).toBe(true);
+  });
+
+  it('rejects discontinued saved presets', () => {
+    expect(sanitizeLabelSettings({ presetId: 'avery-l7160', columns: 3 }).presetId).toBe('fornax-f-20');
+    expect(sanitizeLabelSettings({ offsetXMm: -30 }).offsetXMm).toBe(-10);
   });
 
   it('falls back to defaults for garbage input', () => {

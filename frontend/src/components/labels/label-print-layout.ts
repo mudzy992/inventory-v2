@@ -35,13 +35,21 @@ export interface LabelPrintSettings {
   qrSizePercent: number;
   /** Print dashed cut guides around every label. */
   printGuides: boolean;
+  /** Printer's unprintable margins; independent of the physical label sheet. */
+  safeTopMm: number;
+  safeBottomMm: number;
+  safeLeftMm: number;
+  safeRightMm: number;
+  /** Fine correction of the grid position without resizing the labels. */
+  offsetXMm: number;
+  offsetYMm: number;
 }
 
 export interface LabelPreset {
   id: string;
   name: string;
   detail: string;
-  group: 'fornax' | 'avery' | 'generic';
+  group: 'fornax';
   geometry: Pick<
     LabelPrintSettings,
     | 'columns'
@@ -72,83 +80,11 @@ const FORNAX_PRESETS: LabelPreset[] = [
   { id: 'fornax-f-42', name: 'Fornax F-42', detail: '24 naljepnice · 70 × 35 mm · 3 × 8', group: 'fornax', geometry: { columns: 3, rows: 8, marginTopMm: 8.5, marginBottomMm: 8.5, marginLeftMm: 0, marginRightMm: 0, gapXMm: 0, gapYMm: 0 } },
   { id: 'fornax-f-43', name: 'Fornax F-43', detail: '24 naljepnice · 70 × 36 mm · 3 × 8', group: 'fornax', geometry: { columns: 3, rows: 8, marginTopMm: 4.5, marginBottomMm: 4.5, marginLeftMm: 0, marginRightMm: 0, gapXMm: 0, gapYMm: 0 } },
   { id: 'fornax-f-44', name: 'Fornax F-44', detail: '24 naljepnice · 70 × 37 mm · 3 × 8 · bez ruba', group: 'fornax', geometry: { columns: 3, rows: 8, marginTopMm: 0.5, marginBottomMm: 0.5, marginLeftMm: 0, marginRightMm: 0, gapXMm: 0, gapYMm: 0 } },
-  { id: 'fornax-f-46', name: 'Fornax F-46', detail: '15 naljepnica · 70 × 50,8 mm · 3 × 5', group: 'fornax', geometry: { columns: 3, rows: 5, marginTopMm: 21.5, marginBottomMm: 21.5, marginLeftMm: 0, marginRightMm: 0, gapXMm: 0, gapYMm: 0 } },
-  { id: 'fornax-f-50', name: 'Fornax F-50', detail: '12 naljepnica · 97 × 42,3 mm · 2 × 6', group: 'fornax', geometry: { columns: 2, rows: 6, marginTopMm: 21.6, marginBottomMm: 21.6, marginLeftMm: 8, marginRightMm: 8, gapXMm: 0, gapYMm: 0 } },
-  { id: 'fornax-f-51', name: 'Fornax F-51', detail: '8 naljepnica · 97 × 67,7 mm · 2 × 4', group: 'fornax', geometry: { columns: 2, rows: 4, marginTopMm: 13.1, marginBottomMm: 13.1, marginLeftMm: 8, marginRightMm: 8, gapXMm: 0, gapYMm: 0 } },
-  { id: 'fornax-f-60', name: 'Fornax F-60', detail: '16 naljepnica · 105 × 33,8 mm · 2 × 8', group: 'fornax', geometry: { columns: 2, rows: 8, marginTopMm: 13.3, marginBottomMm: 13.3, marginLeftMm: 0, marginRightMm: 0, gapXMm: 0, gapYMm: 0 } },
-  { id: 'fornax-f-65', name: 'Fornax F-65', detail: '12 naljepnica · 105 × 48 mm · 2 × 6', group: 'fornax', geometry: { columns: 2, rows: 6, marginTopMm: 4.5, marginBottomMm: 4.5, marginLeftMm: 0, marginRightMm: 0, gapXMm: 0, gapYMm: 0 } },
-  { id: 'fornax-f-67', name: 'Fornax F-67', detail: '8 naljepnica · 105 × 70 mm · 2 × 4', group: 'fornax', geometry: { columns: 2, rows: 4, marginTopMm: 8.5, marginBottomMm: 8.5, marginLeftMm: 0, marginRightMm: 0, gapXMm: 0, gapYMm: 0 } },
-  { id: 'fornax-f-70', name: 'Fornax F-70', detail: '8 naljepnica · 105 × 74 mm · 2 × 4 · bez ruba', group: 'fornax', geometry: { columns: 2, rows: 4, marginTopMm: 0.5, marginBottomMm: 0.5, marginLeftMm: 0, marginRightMm: 0, gapXMm: 0, gapYMm: 0 } },
-  { id: 'fornax-f-71', name: 'Fornax F-71', detail: '4 naljepnice · 105 × 148 mm · 2 × 2 · bez ruba', group: 'fornax', geometry: { columns: 2, rows: 2, marginTopMm: 0.5, marginBottomMm: 0.5, marginLeftMm: 0, marginRightMm: 0, gapXMm: 0, gapYMm: 0 } },
-  { id: 'fornax-f-83', name: 'Fornax F-83 · registratori', detail: '4 naljepnice · 192 × 61 mm · 1 × 4', group: 'fornax', geometry: { columns: 1, rows: 4, marginTopMm: 26.5, marginBottomMm: 26.5, marginLeftMm: 9, marginRightMm: 9, gapXMm: 0, gapYMm: 0 } },
 ];
 
-/** Standard die-cut A4 label sheets (Avery-compatible) + practical generic grids. */
-export const LABEL_PRESETS: LabelPreset[] = [
-  ...FORNAX_PRESETS,
-  {
-    id: 'avery-l7651', group: 'avery',
-    name: 'Avery L7651 · mini',
-    detail: '65 naljepnica · 38,1 × 21,2 mm · 5 × 13',
-    geometry: { columns: 5, rows: 13, marginTopMm: 10.7, marginBottomMm: 10.7, marginLeftMm: 4.7, marginRightMm: 4.7, gapXMm: 2.5, gapYMm: 0 },
-  },
-  {
-    id: 'avery-l7159', group: 'avery',
-    name: 'Avery L7159',
-    detail: '24 naljepnice · 63,5 × 33,9 mm · 3 × 8',
-    geometry: { columns: 3, rows: 8, marginTopMm: 12.9, marginBottomMm: 12.9, marginLeftMm: 7.2, marginRightMm: 7.2, gapXMm: 2.5, gapYMm: 0 },
-  },
-  {
-    id: 'avery-l7160', group: 'avery',
-    name: 'Avery L7160 · standard',
-    detail: '21 naljepnica · 63,5 × 38,1 mm · 3 × 7',
-    geometry: { columns: 3, rows: 7, marginTopMm: 15.1, marginBottomMm: 15.1, marginLeftMm: 7.2, marginRightMm: 7.2, gapXMm: 2.5, gapYMm: 0 },
-  },
-  {
-    id: 'avery-l7161', group: 'avery',
-    name: 'Avery L7161',
-    detail: '18 naljepnica · 63,5 × 46,6 mm · 3 × 6',
-    geometry: { columns: 3, rows: 6, marginTopMm: 8.7, marginBottomMm: 8.7, marginLeftMm: 7.2, marginRightMm: 7.2, gapXMm: 2.5, gapYMm: 0 },
-  },
-  {
-    id: 'avery-l7162', group: 'avery',
-    name: 'Avery L7162',
-    detail: '16 naljepnica · 99,1 × 33,9 mm · 2 × 8',
-    geometry: { columns: 2, rows: 8, marginTopMm: 12.9, marginBottomMm: 12.9, marginLeftMm: 4.6, marginRightMm: 4.6, gapXMm: 2.5, gapYMm: 0 },
-  },
-  {
-    id: 'avery-l7163', group: 'avery',
-    name: 'Avery L7163',
-    detail: '14 naljepnica · 99,1 × 38,1 mm · 2 × 7',
-    geometry: { columns: 2, rows: 7, marginTopMm: 15.1, marginBottomMm: 15.1, marginLeftMm: 4.6, marginRightMm: 4.6, gapXMm: 2.5, gapYMm: 0 },
-  },
-  {
-    id: 'generic-2x5', group: 'generic',
-    name: 'Mreža 2 × 5 · velike',
-    detail: '10 naljepnica · ~93 × 52 mm · običan A4 papir',
-    geometry: { columns: 2, rows: 5, marginTopMm: 10, marginBottomMm: 10, marginLeftMm: 10, marginRightMm: 10, gapXMm: 4, gapYMm: 4 },
-  },
-  {
-    id: 'avery-l7165', group: 'avery',
-    name: 'Avery L7165 · velike',
-    detail: '8 naljepnica · 99,1 × 67,7 mm · 2 × 4',
-    geometry: { columns: 2, rows: 4, marginTopMm: 13.1, marginBottomMm: 13.1, marginLeftMm: 4.6, marginRightMm: 4.6, gapXMm: 2.5, gapYMm: 0 },
-  },
-  {
-    id: 'generic-4x10', group: 'generic',
-    name: 'Mreža 4 × 10 · male',
-    detail: '40 naljepnica · ~47 × 26 mm · običan A4 papir',
-    geometry: { columns: 4, rows: 10, marginTopMm: 8, marginBottomMm: 8, marginLeftMm: 8, marginRightMm: 8, gapXMm: 2.5, gapYMm: 2 },
-  },
-  {
-    id: 'avery-l7167', group: 'avery',
-    name: 'Avery L7167 · cijela strana',
-    detail: '1 naljepnica · 199,6 × 289,1 mm · 1 × 1',
-    geometry: { columns: 1, rows: 1, marginTopMm: 3.9, marginBottomMm: 3.9, marginLeftMm: 5.2, marginRightMm: 5.2, gapXMm: 0, gapYMm: 0 },
-  },
-];
+export const LABEL_PRESETS: LabelPreset[] = FORNAX_PRESETS;
 
-const DEFAULT_PRESET = LABEL_PRESETS.find((preset) => preset.id === 'avery-l7160') ?? LABEL_PRESETS[0];
+const DEFAULT_PRESET = LABEL_PRESETS.find((preset) => preset.id === 'fornax-f-20') ?? LABEL_PRESETS[0];
 
 export const DEFAULT_LABEL_SETTINGS: LabelPrintSettings = {
   presetId: DEFAULT_PRESET.id,
@@ -164,6 +100,12 @@ export const DEFAULT_LABEL_SETTINGS: LabelPrintSettings = {
   qrPosition: 'left',
   qrSizePercent: 90,
   printGuides: false,
+  safeTopMm: 4,
+  safeBottomMm: 4,
+  safeLeftMm: 4,
+  safeRightMm: 4,
+  offsetXMm: 0,
+  offsetYMm: 0,
 };
 
 export interface LabelLayout {
@@ -176,20 +118,15 @@ export interface LabelLayout {
   warnings: string[];
 }
 
-const round2 = (value: number) => Math.round(value * 100) / 100;
-
 export const computeLabelLayout = (settings: LabelPrintSettings): LabelLayout => {
   const pageWidthMm = settings.orientation === 'portrait' ? A4_PORTRAIT.widthMm : A4_PORTRAIT.heightMm;
   const pageHeightMm = settings.orientation === 'portrait' ? A4_PORTRAIT.heightMm : A4_PORTRAIT.widthMm;
   const columns = Math.max(1, Math.floor(settings.columns) || 1);
   const rows = Math.max(1, Math.floor(settings.rows) || 1);
 
-  const labelWidthMm = round2(
-    (pageWidthMm - settings.marginLeftMm - settings.marginRightMm - (columns - 1) * settings.gapXMm) / columns,
-  );
-  const labelHeightMm = round2(
-    (pageHeightMm - settings.marginTopMm - settings.marginBottomMm - (rows - 1) * settings.gapYMm) / rows,
-  );
+  // Do not round grid tracks: rounding accumulates over 14+ rows and shifts the last row.
+  const labelWidthMm = (pageWidthMm - settings.marginLeftMm - settings.marginRightMm - (columns - 1) * settings.gapXMm) / columns;
+  const labelHeightMm = (pageHeightMm - settings.marginTopMm - settings.marginBottomMm - (rows - 1) * settings.gapYMm) / rows;
 
   const errors: string[] = [];
   const warnings: string[] = [];
@@ -204,11 +141,21 @@ export const computeLabelLayout = (settings: LabelPrintSettings): LabelLayout =>
   } else if (Math.min(labelWidthMm, labelHeightMm) < 18) {
     warnings.push('QR kod će biti manji od 18 mm — skeniranje iz daljine može biti otežano.');
   }
-  if (
-    settings.presetId === 'custom' &&
-    (settings.marginLeftMm < 3 || settings.marginRightMm < 3 || settings.marginTopMm < 3 || settings.marginBottomMm < 3)
-  ) {
-    warnings.push('Margine ispod 3 mm: većina štampača ne štampa do ivice papira (borderless).');
+  if (settings.safeTopMm < 3 || settings.safeBottomMm < 3 || settings.safeLeftMm < 3 || settings.safeRightMm < 3) {
+    warnings.push('Sigurnosna zona ispod 3 mm: provjerite podržava li printer štampu tako blizu ivice.');
+  }
+  // Validate even the corners, which have the least printable space.
+  const provisional = { pageWidthMm, pageHeightMm, labelWidthMm, labelHeightMm, labelsPerPage: columns * rows, errors, warnings };
+  for (const index of [0, columns - 1, (rows - 1) * columns, rows * columns - 1]) {
+    const insets = getLabelContentInsets(settings, provisional, index);
+    if (labelWidthMm - insets.left - insets.right < 14 || labelHeightMm - insets.top - insets.bottom < 8 || getLabelQrSizeMm(settings, provisional, index) < 8) {
+      errors.push('Sigurnosne zone ili pomak ostavljaju premalo prostora na rubnim naljepnicama. Smanjite zone/pomak, promijenite poziciju QR-a ili odaberite veći format.');
+      break;
+    }
+  }
+
+  if (errors.length === 0 && [0, columns - 1, (rows - 1) * columns, rows * columns - 1].some((i) => getLabelQrSizeMm(settings, provisional, i) < 12)) {
+    warnings.push('QR kod na rubnim naljepnicama je manji od 12 mm; obavezno provjerite skeniranje na probnom listu.');
   }
 
   return {
@@ -220,6 +167,43 @@ export const computeLabelLayout = (settings: LabelPrintSettings): LabelLayout =>
     errors,
     warnings,
   };
+};
+
+/** Content stays on both the physical sticker and inside the printer's printable region. */
+export const getLabelContentInsets = (settings: LabelPrintSettings, layout: LabelLayout, cellIndex: number) => {
+  const columns = Math.max(1, Math.floor(settings.columns));
+  const column = cellIndex % columns;
+  const row = Math.floor(cellIndex / columns);
+  const x = settings.marginLeftMm + column * (layout.labelWidthMm + settings.gapXMm) + settings.offsetXMm;
+  const y = settings.marginTopMm + row * (layout.labelHeightMm + settings.gapYMm) + settings.offsetYMm;
+  const base = layout.labelHeightMm < 26 ? 1.1 : 1.8;
+  return {
+    left: Math.max(base, settings.safeLeftMm - x),
+    right: Math.max(base, x + layout.labelWidthMm - (layout.pageWidthMm - settings.safeRightMm)),
+    top: Math.max(base, settings.safeTopMm - y),
+    bottom: Math.max(base, y + layout.labelHeightMm - (layout.pageHeightMm - settings.safeBottomMm)),
+  };
+};
+
+/** Keep the QR and all selected text within the printable part of the cell. */
+export const getLabelQrSizeMm = (settings: LabelPrintSettings, layout: LabelLayout, cellIndex: number): number => {
+  const insets = getLabelContentInsets(settings, layout, cellIndex);
+  const height = Math.max(0, layout.labelHeightMm - insets.top - insets.bottom);
+  const width = Math.max(0, layout.labelWidthMm - insets.left - insets.right);
+  if (settings.qrPosition === 'left') return Math.min(height, width * 0.48) * settings.qrSizePercent / 100;
+  const density = layout.labelHeightMm < 16 ? 'micro' : layout.labelHeightMm < 26 ? 'compact' : 'full';
+  const fontName = density === 'full' ? 3.3 : 2.7;
+  const fontMeta = density === 'full' ? 2.4 : 2.1;
+  const fontInv = density === 'full' ? 4 : 3.2;
+  let textHeight = fontInv * 1.1;
+  let lines = 1;
+  if (density !== 'micro' && settings.showEquipmentName) { textHeight += fontName * 1.1 * (density === 'full' ? 2 : 1); lines += 1; }
+  if (density !== 'micro' && settings.showCategory) { textHeight += fontMeta * 1.1; lines += 1; }
+  if (density !== 'micro' && settings.showSerial) { textHeight += fontMeta * 1.1; lines += 1; }
+  if (density === 'full' && settings.showScanHint) { textHeight += (fontMeta - 0.2) * 1.1; lines += 1; }
+  textHeight += Math.max(0, lines - 1) * 0.35;
+  const gap = density === 'full' ? 1.8 : 1.1;
+  return Math.max(0, Math.min(width * 0.5, height - textHeight - gap)) * settings.qrSizePercent / 100;
 };
 
 /** Expand items (copies) and chunk them into pages; first-page cells can be skipped. */
@@ -247,7 +231,8 @@ export const buildLabelPages = <T,>(
   return pages;
 };
 
-export const STORAGE_KEY = 'evidens.labelPrintSettings.v1';
+// v2 avoids applying obsolete Avery/custom geometry to the new Fornax-only studio.
+export const STORAGE_KEY = 'evidens.labelPrintSettings.v2';
 
 const clamp = (value: unknown, fallback: number, min: number, max: number): number => {
   const num = typeof value === 'number' && Number.isFinite(value) ? value : fallback;
@@ -257,6 +242,9 @@ const clamp = (value: unknown, fallback: number, min: number, max: number): numb
 export const sanitizeLabelSettings = (raw: Partial<LabelPrintSettings> | null | undefined): LabelPrintSettings => {
   const base = DEFAULT_LABEL_SETTINGS;
   if (!raw || typeof raw !== 'object') return { ...base };
+  if (raw.presetId && raw.presetId !== 'custom' && !LABEL_PRESETS.some((preset) => preset.id === raw.presetId)) {
+    return { ...base };
+  }
   // Legacy storage (v1) had separate showLotName/showDisplayName toggles.
   const legacy = raw as Partial<LabelPrintSettings> & { showLotName?: boolean; showDisplayName?: boolean };
   const merged: LabelPrintSettings = {
@@ -272,7 +260,7 @@ export const sanitizeLabelSettings = (raw: Partial<LabelPrintSettings> | null | 
     // Inventurni broj je obavezan na svakoj naljepnici — ne može se isključiti.
     showInventoryNumber: true,
     presetId: typeof merged.presetId === 'string' ? merged.presetId : 'custom',
-    orientation: merged.orientation === 'landscape' ? 'landscape' : 'portrait',
+    orientation: 'portrait',
     columns: Math.round(clamp(merged.columns, base.columns, 1, 12)),
     rows: Math.round(clamp(merged.rows, base.rows, 1, 30)),
     marginTopMm: clamp(merged.marginTopMm, base.marginTopMm, 0, 100),
@@ -285,6 +273,12 @@ export const sanitizeLabelSettings = (raw: Partial<LabelPrintSettings> | null | 
     copiesPerItem: Math.round(clamp(merged.copiesPerItem, 1, 1, 50)),
     qrSizePercent: clamp(merged.qrSizePercent, base.qrSizePercent, 40, 100),
     qrPosition: merged.qrPosition === 'top' ? 'top' : 'left',
+    safeTopMm: clamp(merged.safeTopMm, base.safeTopMm, 0, 20),
+    safeBottomMm: clamp(merged.safeBottomMm, base.safeBottomMm, 0, 20),
+    safeLeftMm: clamp(merged.safeLeftMm, base.safeLeftMm, 0, 20),
+    safeRightMm: clamp(merged.safeRightMm, base.safeRightMm, 0, 20),
+    offsetXMm: clamp(merged.offsetXMm, 0, -10, 10),
+    offsetYMm: clamp(merged.offsetYMm, 0, -10, 10),
   };
 };
 
