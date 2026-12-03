@@ -70,7 +70,7 @@ Opcionalno: `SETUP_TOKEN` u `.env` — tada POST mora sadržavati `setupToken` u
 
 Backend koristi Nest CLI 12 samo kao razvojni/build alat; Nest aplikacija ostaje na verziji 11. Standardni `nest build` i `nest start --watch` koriste TypeScript builder iz `nest-cli.json`. CLI 12 ne uključuje webpack alatni lanac po defaultu; ako se nekad uvede webpack builder, njegove opcionalne zavisnosti i njihovu kompatibilnost treba posebno provjeriti.
 
-`overrides.minimatch` privremeno pinira verziju 11.0.4 zbog GHSA-g3hv-75wg-m249. Ovo je major nadogradnja tranzitivne zavisnosti, pa pri promjeni CLI/ESLint alata treba provjeriti kompatibilnost potrošača i ukloniti override kada svi podrže sigurnu verziju. CI i dalje provodi puni `npm audit --audit-level=low`.
+`overrides.minimatch` privremeno pinira verziju 11.0.10 zbog GHSA-g3hv-75wg-m249 i kasnijih sigurnosnih prijava. Ovo je major nadogradnja tranzitivne zavisnosti, pa pri promjeni CLI/ESLint alata treba provjeriti kompatibilnost potrošača i ukloniti override kada svi podrže sigurnu verziju. Override-i `ws` i `effect` također rješavaju prijavljene ranjivosti u tranzitivnim zavisnostima; redovno ih treba provjeriti i ukloniti kada ih nadređeni paketi ažuriraju. CI i dalje provodi puni `npm audit --audit-level=low`.
 
 ## Moduli
 

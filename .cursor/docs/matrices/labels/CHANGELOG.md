@@ -1,5 +1,12 @@
 # Changelog — labels
 
+## Profesionalna kalibracija i višestranični ispis
+
+- Formati ograničeni na Fornax F-01/F-10/F-20/F-21/F-30/F-40–F-44, zadani F-20. Nova verzija lokalnih postavki sprečava učitavanje uklonjenih formata.
+- Neštampivi rub printera (četiri podesive strane), sigurnosno uvlačenje sadržaja rubnih naljepnica, precizan XY pomak bez deformacije mreže i probni list s mjerilom 100 mm i QR uzorcima. Serijski broj bez naziva polja.
+- Ispis u zasebnom print-only korijenu izvan skrolabilnog modala; fizički A4 listovi i eksplicitni prijelomi, bez zumiranja pregleda. Klik na početnu poziciju radi i na praznim poljima.
+- Regresijski testovi geometrije, sigurnosnih rubova, kalibracije, redoslijeda i paginacije; lokalni Chromium PDF test za 1–3 stranice i digitalni test skeniranja četiri ugaona F-20 QR koda. Fizička kalibracija je obavezna zbog razlika printera.
+
 ## 2026-10-29
 
 - Ispravljena štampa naljepnica iz liste „Sva oprema": modal se više ne puni presjekom čekiranih ID-jeva i trenutno učitane stranice. Svi čekirani komadi se rješavaju redoslijedom selekcije — učitani iz trenutne stranice, a ostali pojedinačno kroz `GET /equipment/:id`. „Odaberi sve" sada dodaje/uklanja samo trenutnu stranicu i ne briše selekciju sa drugih stranica/filtera.

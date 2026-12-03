@@ -2,17 +2,13 @@
 
 ## Štampa
 
-- Komponenta `LabelPrintSheet` — **A4 studio za naljepnice** (layout endžin: `frontend/src/components/labels/label-print-layout.ts`)
-- Format: A4 uspravno/vodoravno, `@page size: A4`, margine lista (mm), kolone/redovi, razmaci ↔/↕ — veličina naljepnice se izračunava
-- Standardni formati, grupisani u izboru: **Fornax F (ILK)** — F-01 (65), F-10 (64), F-20 (56 · 52,5×21,2), F-21 (40), F-30 (24), F-40 (33), F-41 (30), F-42/F-43/F-44 (24), F-46 (15), F-50 (12), F-51 (8), F-60 (16), F-65 (12), F-67/F-70 (8), F-71 (4), F-83 registratori (4); **Avery/Zweckform** — L7651 (65), L7159 (24), L7160 (21, zadano), L7161 (18), L7162 (16), L7163 (14), L7165 (8), L7167 (1); generičke mreže 2×5 i 4×10. Ručna izmjena geometrije ⇒ „Prilagođeno". Okrugli Fornax formati (F-02/F-03/F-04) namjerno nisu ponuđeni (nisu za QR).
-- Početna pozicija: preskakanje polja na prvom listu (unos ili klik na pregled) za djelimično iskorištene listove; kopije po artiklu (1–50)
-- Sadržaj (audit 2026-10-28): redoslijed na naljepnici je **QR kod → naziv opreme → kategorija → serijski broj → inventurni broj**; naziv opreme = `stockLot.productName` (fallback: naziv iz specifikacija), vidljiv na svim gustinama osim micro (< 16 mm, tada samo QR + inventurni); kategorija i serijski se gase/uključuju toggle-ima; serijski samo ako postoji vrijednost (fallback: unikatno polje kategorije); **inventurni broj je obavezan — nema toggle (zaključan)**, evidencijska oprema dobija praznu podcrtanu liniju za ručni upis; QR pozicija (lijevo/gore) i veličina (40–100 %); tekst „Skeniraj za detalje" opciono (samo full gustina)
-- Vodilje: isprekidani okvir u pregledu uvijek; u štampi samo ako je uključeno „Štampaj vodilje"
-- Validacija: premala naljepnica blokira štampu; upozorenja za QR < 18 mm i margine < 3 mm (borderless)
-- Postavke se pamte u `localStorage` (`evidens.labelPrintSettings.v1`); pregled: zum Prilagodi/50/75/100 %
-- QR payload: puni URL `{APP_URL|origin}/equipment/{equipmentId}`
-- Prikaz: naziv lota (`stockLot.productName`), kategorija, serijski broj (ako postoji u specifikaciji), inventurni broj (bold) ili **prazna podcrtana linija** za ručni upis kad je oprema evidencijska (`!isAccountingTracked`), QR
-- `window.print()` + `@media print` CSS
+- `LabelPrintSheet` i `labels/label-print-layout.ts`: A4 uspravno, samo Fornax F-01, F-10, F-20, F-21, F-30, F-40, F-41, F-42, F-43 i F-44; zadani F-20 (4×14, 56 komada, 52,5×21,2 mm). Fabričke pozicije su izračunate iz objavljenih dimenzija i rezidualnih margina — stvarne rubove treba potvrditi probnim listom.
+- Fizička geometrija lista (margine, broj redova/kolona, razmaci) odvojena je od kalibracije printera. Pomak X/Y ±10 mm ne mijenja veličinu ni razmak naljepnica. Sigurnosni rubovi printera po četiri strane (zadano 4 mm) uvlače samo sadržaj rubnih ćelija; crveni okvir u pregledu označava sigurnu zonu. Stvarni neštampivi rub ovisi o printeru i driveru.
+- Probni list: okvir i centri svih polja, 100 mm linija za mjerenje i QR uzorci na uglovima (kad postoji odabrani artikal). U dijalogu štampe odabrati A4, uspravno, stvarna veličina/100%, bez zaglavlja i podnožja; bez „fit to page“. Testirati na običnom papiru i skenirati QR prije štampe na naljepnice.
+- `@page` A4 bez margina; zaseban print-only portal van fiksnog/skrolabilnog modala, svaka fizička stranica zaseban blok s prijelomom. Pregled i štampa koriste isti prikaz naljepnice i iste geometrijske izračune. Razlomljene dimenzije mreže se ne zaokružuju po ćeliji.
+- Četiri modula bijele zone oko QR-a; veličina uzima u obzir rubove i raspoloživi prostor. Nedovoljno prostora blokira štampu; mala veličina QR-a upozorava na potrebu provjere skeniranja. Serijski broj bez prefiksa, samo ako postoji stvarno polje i njegova vrijednost; inventurni broj uvijek, ili prazna linija za evidencijsku opremu.
+- Preskakanje polja prvog lista (unos ili klik na bilo koje polje), 1–50 kopija, opcionalne vodilje i zum pregleda. Postavke uređaja čuvaju se pod `evidens.labelPrintSettings.v2`; stari v1 formati se ne prenose kako bi F-20 bio početni format.
+- QR payload: puni URL `{APP_URL|origin}/equipment/{equipmentId}`. CI Chromium provjera (`npm run test:print-browser`): 1/56/57/112/113 naljepnica = 1/1/2/2/3 PDF stranice, provjera rubova svih 10 formata i dekodiranje četiri ugaona F-20 QR-a iz digitalnog prikaza. Stvarni fizički ispis zavisi od printera/papira i mora se probno potvrditi.
 
 ## Javni QR pregled
 
@@ -31,7 +27,7 @@
 
 ## Selekcija
 
-- Checkbox po redu + „Odaberi sve“ na filtriranom setu
+- Checkbox po redu + „Odaberi sve“ samo na trenutnoj stranici; prethodna selekcija se zadržava
 - Štampaj samo odabrane ID-eve
 
 ## Kompatibilnost
